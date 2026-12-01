@@ -68,10 +68,10 @@ function copySimpleScenario(item) {
   return { ...structuredClone(item), id: createClickId() };
 }
 
-function scenarioPickerEntries(composite) {
+function scenarioPickerEntries() {
   const entries = [
     ...clicks,
-    ...composites.filter((entry) => entry !== composite).flatMap((entry) => entry.items),
+    ...composites.flatMap((entry) => entry.items),
   ];
   const seen = new Set();
   return entries.filter((item) => {
@@ -111,6 +111,10 @@ function buildCompositeActions(composite) {
   label.className = "composite-explanation composite-add-label";
   label.textContent = t("addCompositeItem");
   const record = compositeTextButton("newSimpleScenario", () => {
+    if (document.activeElement?.matches(".composite-details :is(input, select)")) {
+      document.activeElement.blur();
+    }
+    if (state.manageMenuClickId) closeManageMenu({ instant: true });
     state.recordingCompositeId = composite.id;
     if (settings.skipNewClickExplanation) {
       void startCreateMode();
@@ -118,11 +122,12 @@ function buildCompositeActions(composite) {
       openRecordModal();
     }
   });
+  record.dataset.action = "record-composite-item";
   record.disabled = state.isCompositeRunning;
   const picker = document.createElement("select");
   picker.className = "btn composite-picker";
   picker.setAttribute("aria-label", t("chooseScenario"));
-  const entries = scenarioPickerEntries(composite);
+  const entries = scenarioPickerEntries();
   const placeholder = new Option(t("chooseScenario"), "", true, true);
   placeholder.disabled = true;
   picker.append(placeholder);

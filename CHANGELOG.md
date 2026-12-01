@@ -4,6 +4,10 @@ Regular SemVer logic. Review the [release requirements](RELEASE.md).
 
 ## RELEASES
 
+### 1.7.2
+- Fixed recording a new step in a composite scenario while another step is expanded. Pending edits are saved before recording starts.
+- Existing scenario picker now includes simple scenarios from the current composite and removes fully duplicate choices.
+
 ### 1.7.1
 - Renamed the About statistics section to Personal statistics and clarified in every language that it counts successfully completed scenario runs.
 

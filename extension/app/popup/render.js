@@ -350,6 +350,10 @@ function onManageMenuOutsideClick(event) {
   if (event.target.closest?.('[data-action="manage"]')) {
     return;
   }
+  // Keep the record button in place until the click activates it.
+  if (event.target.closest?.('[data-action="record-composite-item"]')) {
+    return;
+  }
   // Drag reordering collapses the panel itself; don't animate-close underneath it.
   if (event.target.closest?.('[data-action="drag-handle"]')) {
     return;
@@ -750,6 +754,16 @@ function closeModeModal() {
 }
 
 async function startCreateMode() {
+  const compositeId = state.recordingCompositeId;
+  if (compositeId !== null) {
+    await state.nameSavePromise;
+    const response = await compositeWriteQueue;
+    if (response?.ok === false) {
+      setStatus(t("compositeSaveFailed"), { error: true });
+      return;
+    }
+  }
+
   const activeTab = await getActiveTab();
   if (!activeTab || !Number.isInteger(activeTab.id)) {
     setStatus(t("activeTabNotFound"));
@@ -760,7 +774,7 @@ async function startCreateMode() {
     type: "recording-start",
     tabId: activeTab.id,
     url: activeTab.url,
-    compositeId: state.recordingCompositeId
+    compositeId
   });
 
   if (!response?.ok) {
