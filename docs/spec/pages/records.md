@@ -10,12 +10,13 @@
 - Left-aligned:
    - Drag handle, used for reordering as described in [Sorting](../functional/sorting.md)
    - Lucide play icon, which starts execution mode
-   - Repeat field, positioned right after the play icon:
-      - Localized "repeat" label, followed by the numeric repeat-count input
-      - The label width is adaptive: it fits the localized word for "repeat" in the active language
-      - The input reserves space for three digits and the increment and decrement arrows regardless of language
-   - Name as non-editable text, taking the remaining row space
+   - Name as non-editable text when collapsed; a labeled editable Name field in the same position when expanded
+- Repeat and Speed appear below the header only when expanded, as described in the [Manage menu](/docs/spec/ui/manage-menu.md)
 - Right-aligned:
    - "Manage" button (Lucide `ellipsis-vertical`), which opens the [Manage menu](../ui/manage-menu.md)
    - Has a tooltip as described in [Interface - Tooltips](../ui/common.md#tooltips)
 - No mode or visibility indicator icons are shown inline in the row; the current mode and visibility are only shown inside the Manage menu
+
+- Every newly recorded scenario opens for editing and receives the creation light sweep
+
+- Standalone simple scenarios do not offer Duplicate; duplication is available for composite scenarios and their nested simple scenarios

@@ -1,7 +1,8 @@
 import { writeExecutionState, clearExecutionState, readExecutionState, writeExecutionLastEvent, getOriginFromUrl } from "./storage.js";
-import { BADGE_BACKGROUND_COLOR, BADGE_TEXT_COLOR } from "./state.js";
+import { BADGE_BACKGROUND_COLOR, BADGE_TEXT_COLOR, normalizeExecutionSpeed } from "./state.js";
 import { canOperateOnTab } from "../page-operability/can-operate.js";
 import { showRestrictedNotice } from "../page-operability/notice.js";
+import { estimateStepMs } from "../execution-timing.js";
 import { ext } from "../api.js";
 import { ensureContentScripts, applyRecordingListenersAllFrames } from "./inject.js";
 // Circular with badge.js (badge.js also imports from this file); safe because
@@ -82,7 +83,7 @@ export async function startExecutionOnTab({ tabId, clickId, clickName, repeats, 
     startedAt: Date.now(),
     completedSteps: 0,
     totalSteps,
-    remainingMs: totalSteps * 1000
+    remainingMs: totalSteps * estimateStepMs(normalizeExecutionSpeed(executionSpeed))
   };
   await writeExecutionState(state);
   await syncActionBadge();

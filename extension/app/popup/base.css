@@ -418,3 +418,14 @@ html.dark-theme .composite-items .click-row .run-btn:not(:disabled):not(.run-btn
 [data-page-content="composites"] #playback-status:has(#status-line:empty) [data-i18n="compositeHint"] {
   display: block;
 }
+
+.click-main { flex: 1; }
+.click-card > .click-row .scenario-header-name { display: none; }
+.click-card:has(> .manage-menu-accordion.is-open) > .click-row .scenario-header-name { display: grid; }
+.click-card:has(> .manage-menu-accordion.is-open) > .click-row .click-name { display: none; }
+.composite-entry > .click-card > .click-row > .manage-menu-field { flex: 1; width: auto; }
+.composite-edit-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.composite-edit-buttons { display: flex; justify-content: space-between; align-items: center; }
+.scenario-summary { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+
+.composite-attributes { display: grid; gap: 8px; }

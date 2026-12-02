@@ -137,6 +137,7 @@ function formatStepLabel(step, clickMode) {
 
 function normalizeRepeatInput(input) {
   input.value = String(normalizeRepeats(input.value));
+  input.dataset.validRepeat = input.value;
 }
 
 function buildDefaultClickName() {

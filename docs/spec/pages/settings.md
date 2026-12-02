@@ -28,7 +28,7 @@
 - "Skip explanations for Position / Element setting"
 	- Toggler
 	- Default: off
-- "Show composite scenarios in the menu"
+- "Composite scenarios"
 	- Toggler
 	- Default: off, including existing profiles without a saved value
 	- The setting persists and controls only the visibility of the Composite scenarios item in the popup menu

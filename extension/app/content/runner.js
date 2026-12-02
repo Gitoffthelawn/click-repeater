@@ -228,14 +228,7 @@ async function runExecution(payload) {
   }
   startExecutionClickListener();
 
-  const profile = getExecutionSpeedProfile(executionSpeed);
-  const estimatedMovementPointCount = 19;
-  const msPerStep =
-    estimatedMovementPointCount * profile.moveIntervalMs +
-    profile.beforeDownMs +
-    profile.holdMs +
-    profile.afterUpMs +
-    profile.stepMs;
+  const msPerStep = globalThis.clickRepeaterTiming.estimateStepMs(normalizeExecutionSpeed(executionSpeed));
 
   void chrome.runtime.sendMessage({
     type: "execution-progress",

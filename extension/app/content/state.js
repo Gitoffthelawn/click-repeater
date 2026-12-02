@@ -1,10 +1,3 @@
-const BASE_EXECUTION_SPEED_PROFILE = {
-  moveIntervalMs: 15,
-  beforeDownMs: 200,
-  holdMs: 200,
-  afterUpMs: 1,
-  stepMs: 100
-};
 const SCENARIO_SPEED_VALUES = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 4, 8];
 
 const VIEWPORT_EDGE_PADDING = 2;
@@ -55,19 +48,8 @@ function normalizeExecutionSpeed(speed) {
   return SCENARIO_SPEED_VALUES.includes(value) ? value : 1;
 }
 
-function scaleTimingMs(baseMs, speed) {
-  return Math.max(1, Math.ceil(baseMs / normalizeExecutionSpeed(speed)));
-}
-
 function getExecutionSpeedProfile(speed = executionState.executionSpeed) {
-  const speedMultiplier = normalizeExecutionSpeed(speed);
-  return {
-    moveIntervalMs: scaleTimingMs(BASE_EXECUTION_SPEED_PROFILE.moveIntervalMs, speedMultiplier),
-    beforeDownMs: scaleTimingMs(BASE_EXECUTION_SPEED_PROFILE.beforeDownMs, speedMultiplier),
-    holdMs: scaleTimingMs(BASE_EXECUTION_SPEED_PROFILE.holdMs, speedMultiplier),
-    afterUpMs: scaleTimingMs(BASE_EXECUTION_SPEED_PROFILE.afterUpMs, speedMultiplier),
-    stepMs: scaleTimingMs(BASE_EXECUTION_SPEED_PROFILE.stepMs, speedMultiplier)
-  };
+  return globalThis.clickRepeaterTiming.speedProfile(normalizeExecutionSpeed(speed));
 }
 
 function sendRuntimeMessage(message) {

@@ -13,10 +13,17 @@ A composite scenario runs an ordered list of simple scenarios and pauses. A simp
 - The create button appears above the explanation and list. It adds an empty composite scenario and opens its card for naming and adding items
 - The collapsed card shows Play, the name, and the expand control. Play is grey and disabled when the list is empty
 - Clicking outside an expanded card collapses it. Its nested items and controls count as part of the card
-- The expanded card shows the editable name with a delete button, the ordered list, and the add controls. Horizontal separators distinguish the visible blocks. When the list is empty, the add controls follow the name field
-- A centered explanation above the list uses the current scenario name and describes playback order. An empty list shows guidance about adding simple scenarios and pauses in its place
+- Expanding the card replaces its non-editable header name with a labeled Name field in the same position
+- Below the name, Repeat occupies the left half of the row. The right half contains Duplicate at its starting edge and Delete at its ending edge
+- Creating or duplicating a composite opens the new card, brings it into view and runs the same light sweep used for a newly recorded scenario. Duplication collapses the original card
+- Duplicate inserts a fully independent copy immediately after the source, prefixes its name with `↳ `, copies all attributes, nested scenarios and pauses, and gives the composite and every nested item a new identity
+- The expanded card also shows the ordered list and add controls, with separators between blocks
+- A centered summary below the attributes and above the list separator names the composite, describes playback order and shows nested simple scenario count, total executed steps including all repeats, full composite runs and estimated total duration
+- Below the separator, a localized “«Name» contains:” caption introduces the nested list. The add controls use the localized caption “Add to «Name»:”. Both captions update when the composite is renamed
+- Pause items do not count as simple scenarios or action steps; their durations are included in every full run
+- The summary updates after editing the name, repeats, speed, pause duration or list contents. Empty composites show zero scenarios, steps and duration
 - Simple scenario cards reuse the [Clicks page entry](records.md) and [Manage menu](../ui/manage-menu.md), including individual playback, Check, Action list, settings, renaming, and deletion
-- A nested card opens within its parent without collapsing the composite card. It also offers Duplicate, which inserts an independent copy immediately after the original in the saved order. Each duplicate adds `↳ ` to the current name, which remains editable. Its steps and settings are copied from the original
+- A nested card opens within its parent without collapsing the composite card. It also offers Duplicate, which inserts an independent copy immediately after the original in the saved order. Each duplicate adds `↳ ` to the current name, which remains editable. Its steps and settings are copied from the original. The original collapses and the copy opens, scrolls into view and receives the creation light sweep
 - Simple scenarios and pauses share one list and can be reordered together using [drag-and-drop](../functional/sorting.md). The saved order is restored when the popup reopens
 
 ---
@@ -29,7 +36,7 @@ The localized Add label is centered on its own line above three compact secondar
 - The picker first shows saved entries from the Clicks page in their current order. It then shows simple scenarios from other composites in their displayed order, following each composite's item order
 - The picker keeps the first occurrence of each distinct combination of name, full ordered steps, and all per-scenario settings, including repeat count, speed, targeting mode, and visibility. Card identity, source, and list position do not affect equality
 - Deleted entries are absent. An independently saved copy remains eligible even after its source is deleted
-- Selecting an entry appends a copy of its name, steps, and settings. Selecting it again appends another independent copy. Editing, moving, or deleting any copy affects only that card and its containing list
+- Selecting an entry appends a copy of its name, steps, and settings, opens the copy and runs the creation light sweep. Selecting it again appends another independent copy. Editing, moving, or deleting any copy affects only that card and its containing list
 
 ---
 
@@ -47,12 +54,13 @@ The localized Add label is centered on its own line above three compact secondar
 
 1. Play starts at the first item and follows the saved list order
 2. Each simple scenario completes all of its configured repeats at its configured speed before playback advances. A pause waits for its configured duration before playback advances
-3. Playback completes after the last item, including any trailing pause
+3. After the last item, including any trailing pause, the next full run starts at the first item
+4. Playback completes after all full runs. Repeat defaults to 1 and accepts integers from 1 through 999. Existing composites without Repeat run once
 
-- The time remaining covers the active item and all following items, including pauses and all configured repeats. Display it as an estimate when action timing is variable
+- The time remaining covers the active item, all following items and every remaining full run, including pauses and all configured repeats. Display it as an estimate when action timing is variable
 - Opening or closing the popup during composite playback leaves the run active. While open, the popup shows Stop above the time estimate and the list
 - Playback, recording, and Check controls are unavailable for the duration of the run, including during pauses
-- The toolbar badge shows the remaining repeat cycles across the composite as described in [Browser toolbar elements](../ui/browser-panel.md#badge)
+- The toolbar badge shows the remaining nested simple scenario repeat cycles across all full runs of the composite as described in [Browser toolbar elements](../ui/browser-panel.md#badge)
 - Stop follows the existing [execution stop rules](../functional/mode-execute.md). Stopping during a pause cancels the wait and ends the run immediately. After any stop, no further item starts
 - The existing execution rules for target failures and tab navigation apply to the whole run. If a child run stops or fails, the composite ends with the same outcome. On same-origin navigation, playback resumes from the current position after page load
 - Starting an individual nested scenario uses its normal playback flow and plays only that scenario
@@ -60,6 +68,17 @@ The localized Add label is centered on its own line above three compact secondar
 ---
 
 ## Acceptance cases
+
+- Create or duplicate a composite. Verify the new card opens with its Name selected and the creation light sweep; a duplicated source is collapsed
+- Verify that standalone simple scenarios do not offer Duplicate. Duplicate a nested simple scenario and verify the original collapses and the new independent copy opens immediately below it with the creation light sweep
+- Add an existing simple scenario to a composite. Verify its new card opens and receives the same light sweep
+- Rename a composite. Verify both the contains caption and add caption update immediately; the summary stays above the separator
+
+- Run a composite with two simple scenarios and a trailing pause twice. Verify the order is scenario A, scenario B, pause, scenario A, scenario B, pause
+- Reopen the popup or navigate within the same origin in the second full run. Verify playback resumes at the saved position and the counter includes the remaining full runs
+- Duplicate a composite containing scenarios and pauses. Change and delete items in either copy, reopen the popup, and verify the other copy is unchanged
+- Edit composite repeats from 1 to 999. Verify summary steps and duration include both nested repeats and full runs, while the nested scenario count stays unchanged
+- Stop during a pause or fail a nested scenario. Verify no later item or full run starts
 
 - Expand a pause and duplicate it. Its copy appears immediately below it. Editing the copy leaves the original duration intact, and both can be reordered with scenarios
 

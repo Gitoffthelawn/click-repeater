@@ -14,12 +14,20 @@ export async function updateComposites(operations) {
   const data = await ext.storage.local.get(KEY);
   const composites = Array.isArray(data[KEY]) ? data[KEY] : [];
   let duplicatedItem = null;
+  let duplicatedComposite = null;
   for (const operation of operations) {
     const { compositeId, itemId, entry, fields, beforeId, copyId } = operation;
     const index = composites.findIndex((item) => item.id === compositeId);
     const composite = composites[index];
     if (operation.type === "create" && !composite) {
       composites.unshift(entry);
+    } else if (operation.type === "duplicate" && composite && typeof copyId === "string" && !composites.some((item) => item.id === copyId)) {
+      const copy = structuredClone(composite);
+      copy.id = copyId;
+      copy.name = `↳ ${copy.name}`;
+      copy.items = copy.items.map((item) => ({ ...item, id: crypto.randomUUID() }));
+      composites.splice(index + 1, 0, copy);
+      duplicatedComposite = copy;
     } else if (operation.type === "delete" && composite) {
       composites.splice(index, 1);
     } else if (operation.type === "move" && composite && beforeId !== compositeId) {
@@ -53,5 +61,5 @@ export async function updateComposites(operations) {
     }
   }
   await ext.storage.local.set({ [KEY]: composites });
-  return { ok: true, duplicatedItem };
+  return { ok: true, duplicatedItem, duplicatedComposite };
 }

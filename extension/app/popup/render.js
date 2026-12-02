@@ -91,7 +91,12 @@ function buildSimpleCard(macro, composite) {
   const name = document.createElement("span");
   name.className = "click-name";
   name.textContent = macro.name;
-  clickMain.append(name);
+  const nameField = createManageMenuNameField(macro);
+  nameField.classList.add("scenario-header-name");
+  nameField.addEventListener("input", (event) => onManageMenuInput(event, macro));
+  nameField.addEventListener("change", (event) => onManageMenuChange(event, macro));
+  nameField.addEventListener("keydown", onManageMenuKeydown);
+  clickMain.append(name, nameField);
 
   const clickActions = document.createElement("div");
   clickActions.className = "click-actions";
@@ -131,7 +136,8 @@ function setStatus(text, { error = false } = {}) {
 }
 
 function playSaveAnimation(macroId) {
-  const row = document.querySelector(`li[data-click-id="${CSS.escape(macroId)}"] .click-row`);
+  const id = CSS.escape(macroId);
+  const row = document.querySelector(`[data-click-id="${id}"] > .click-item-row > .click-card > .click-row, [data-composite-entry-id="${id}"] > .click-card > .click-row`);
   if (!row) {
     return;
   }
@@ -202,10 +208,14 @@ function createManageMenuRepeatField(macro) {
   repeatInput.step = "1";
   repeatInput.inputMode = "numeric";
   repeatInput.value = String(normalizeRepeats(macro.repeats));
+  repeatInput.dataset.validRepeat = repeatInput.value;
   repeatInput.dataset.action = "set-repeats";
   repeatInput.dataset.id = macro.id;
   repeatInput.setAttribute("aria-label", repeatLabel);
-  return createManageMenuField({ label: repeatLabel, control: repeatInput, ariaLabel: repeatLabel });
+  const field = createManageMenuField({ label: repeatLabel, control: repeatInput, ariaLabel: repeatLabel });
+  field.dataset.tooltip = `${repeatLabel}: 1–999`;
+  repeatInput.setAttribute("aria-description", "1–999");
+  return field;
 }
 
 function createManageMenuSpeedSelect(macro) {
@@ -241,6 +251,7 @@ function createManageMenuNameField(macro) {
   const nameInput = document.createElement("input");
   nameInput.className = "manage-menu-field-input manage-menu-name-input";
   nameInput.type = "text";
+  nameInput.title = nameLabel;
   nameInput.value = macro.name;
   nameInput.dataset.action = "manage-name";
   nameInput.setAttribute("aria-label", nameLabel);
@@ -261,8 +272,10 @@ function buildManageMenuAccordion(macro, composite) {
   const menu = document.createElement("div");
   menu.className = "manage-menu";
 
-  const nameField = createManageMenuNameField(macro);
-  nameField.classList.add("manage-menu-name-field");
+  const summary = document.createElement("p");
+  summary.className = "scenario-summary";
+  summary.dataset.summaryScenarioId = macro.id;
+  summary.textContent = scenarioSummary(macro);
 
   const isVisible = getDisplayMovesValue(macro);
   const isElement = (macro.mode ?? "position") === "element";
@@ -330,11 +343,11 @@ function buildManageMenuAccordion(macro, composite) {
   iconRow.append(iconGroup, deleteBtn);
 
   menu.append(
-    nameField,
     createManageMenuRepeatField(macro),
     createManageMenuSpeedSelect(macro),
     iconRow
   );
+  menu.append(summary);
   inner.append(divider, menu);
   accordion.append(inner);
   return accordion;
@@ -344,7 +357,7 @@ function onManageMenuOutsideClick(event) {
   if (!state.manageMenuEl) {
     return;
   }
-  if (state.manageMenuEl.contains(event.target)) {
+  if (state.manageMenuEl.closest(".click-card")?.contains(event.target)) {
     return;
   }
   if (event.target.closest?.('[data-action="manage"]')) {
@@ -499,7 +512,7 @@ function openManageMenu(macroId, buttonEl, { focusName = false } = {}) {
 
   if (focusName) {
     requestAnimationFrame(() => {
-      const nameInput = panel.querySelector('[data-action="manage-name"]');
+      const nameInput = row.querySelector('[data-action="manage-name"]');
       nameInput?.focus();
       nameInput?.select();
     });
@@ -537,6 +550,7 @@ async function onManageMenuChange(event, macro) {
   if (speedSelect) {
     macro.speed = normalizeScenarioSpeed(speedSelect.value);
     await persistSimpleScenario(macro.id, { speed: macro.speed });
+    updateScenarioSummaries();
     setStatus(t("updated"));
   }
 }
@@ -611,6 +625,7 @@ function onManageMenuInput(event, macro) {
 
   nameInput.closest(".manage-menu-field")?.classList.remove("invalid");
   macro.name = name;
+  updateScenarioSummaries();
   state.nameSavePromise = state.nameSavePromise
     .catch(() => {})
     .then(() => persistSimpleScenario(macro.id, { name }));
@@ -639,6 +654,7 @@ async function applyMode(macro, mode) {
   macro.mode = mode;
   await persistSimpleScenario(macro.id, { mode });
   updateManageMenuIconStates(macro);
+  updateScenarioSummaries();
   setStatus(t("updated"));
 }
 
@@ -822,4 +838,46 @@ async function completeCreateModeIfNeeded() {
     await persistClicks();
   }
   return createdClick;
+}
+
+function scenarioMetrics(scenario, composite = false) {
+  const repeats = normalizeRepeats(scenario.repeats ?? 1);
+  if (composite) {
+    const children = scenario.items.filter((item) => item.kind !== "pause");
+    const totals = scenario.items.reduce((sum, item) => {
+      const metrics = item.kind === "pause"
+        ? { steps: 0, ms: Number(item.seconds) * 1000 }
+        : scenarioMetrics(item);
+      return { steps: sum.steps + metrics.steps, ms: sum.ms + metrics.ms };
+    }, { steps: 0, ms: 0 });
+    return { count: children.length, repeats, steps: totals.steps * repeats, ms: totals.ms * repeats };
+  }
+  const steps = (scenario.steps ?? []).filter((step) => normalizeStepForExecution(step, scenario.mode ?? "position")).length * repeats;
+  return { repeats, steps, ms: steps * globalThis.clickRepeaterTiming.estimateStepMs(normalizeScenarioSpeed(scenario.speed)) };
+}
+
+function scenarioSummary(scenario, composite = false) {
+  const metrics = scenarioMetrics(scenario, composite);
+  return t(composite ? "compositeSummary" : "simpleSummary", {
+    ...metrics, name: `\u2068${scenario.name}\u2069`, time: formatRemainingMs(metrics.ms),
+  });
+}
+
+function updateScenarioSummaries() {
+  for (const element of document.querySelectorAll("[data-summary-scenario-id]")) {
+    const id = element.dataset.summaryScenarioId;
+    const composite = composites.find((item) => item.id === id);
+    const scenario = composite ?? findSimpleScenario(id);
+    if (scenario) element.textContent = scenarioSummary(scenario, Boolean(composite));
+  }
+  syncPopupHeight();
+}
+
+function revealNewSimpleScenario(id) {
+  const row = document.querySelector(`li[data-click-id="${CSS.escape(id)}"]`);
+  const button = row?.querySelector('[data-action="manage"]');
+  if (!button) return;
+  openManageMenu(id, button, { focusName: true });
+  row.scrollIntoView({ block: "nearest" });
+  playSaveAnimation(id);
 }

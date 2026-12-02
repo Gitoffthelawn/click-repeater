@@ -12,4 +12,6 @@ if [ ! -x "$RUNNER" ]; then
   exit 2
 fi
 
+node --test "$TESTS_DIR/unit/composite-scenarios.test.mjs" >&2 || exit $?
+
 exec "$RUNNER" "$PROJECT_DIR"

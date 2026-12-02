@@ -198,6 +198,7 @@ function onListChange(event) {
 
   normalizeRepeatInput(input);
   macro.repeats = Number(input.value);
+  updateScenarioSummaries();
   void persistSimpleScenario(macro.id, { repeats: macro.repeats }).then(() => {
     setStatus(t("repeatChanged", { name: macro.name, repeats: macro.repeats }));
   });
@@ -440,3 +441,37 @@ function closeModalByEscape() {
 
   return false;
 }
+
+function constrainRepeatInput(input) {
+  const previous = input.dataset.validRepeat ?? input.defaultValue ?? "1";
+  if (/^\d{4,}$/.test(input.value)) input.value = "999";
+  if (/^\d{0,3}$/.test(input.value) && (input.value === "" || Number(input.value) >= 1)) {
+    input.dataset.validRepeat = input.value;
+  } else {
+    input.value = previous;
+  }
+}
+
+document.addEventListener("input", (event) => {
+  if (event.target.matches('[data-action="set-repeats"], [data-action="set-composite-repeats"]')) {
+    constrainRepeatInput(event.target);
+  }
+}, true);
+
+document.addEventListener("change", (event) => {
+  const input = event.target.closest('[data-action="set-composite-repeats"]');
+  if (!input) return;
+  const composite = composites.find((item) => item.id === input.dataset.id);
+  if (!composite) return;
+  normalizeRepeatInput(input);
+  composite.repeats = Number(input.value);
+  void persistCompositeOperation({ type: "edit", compositeId: composite.id, fields: { repeats: composite.repeats } });
+  updateScenarioSummaries();
+});
+
+document.addEventListener("paste", (event) => {
+  const input = event.target;
+  if (!input.matches('[data-action="set-repeats"], [data-action="set-composite-repeats"]')) return;
+  const text = event.clipboardData?.getData("text");
+  if (text !== undefined && !/^[0-9]+$/.test(text)) event.preventDefault();
+});

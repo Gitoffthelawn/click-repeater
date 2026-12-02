@@ -7,6 +7,7 @@ const CONTENT_SCRIPT_FILES = [
   "app/page-operability/probe.classic.js",
   "app/page-operability/content-probe.classic.js",
   "app/content/selectors.js",
+  "app/execution-timing.classic.js",
   "app/content/state.js",
   "app/content/tracker.js",
   "app/content/editable.js",

@@ -19,13 +19,7 @@ async function init() {
   }
 
   if (createdClick) {
-    const manageBtn = document.querySelector(
-      `.manage-btn[data-id="${CSS.escape(createdClick.id)}"]`
-    );
-    if (manageBtn) {
-      openManageMenu(createdClick.id, manageBtn, { focusName: true });
-    }
-    playSaveAnimation(createdClick.id);
+    revealNewSimpleScenario(createdClick.id);
     setStatus(t("saved"));
     return;
   }

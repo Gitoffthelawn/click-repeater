@@ -38,7 +38,9 @@ async function duplicateCompositeItem(composite, itemId) {
   const sourceIndex = composite.items.findIndex((item) => item.id === itemId);
   if (response?.duplicatedItem && sourceIndex >= 0) {
     composite.items.splice(sourceIndex + 1, 0, response.duplicatedItem);
+    if (response.duplicatedItem.kind !== "pause") closeManageMenu({ instant: true });
     render();
+    if (response.duplicatedItem.kind !== "pause") revealNewSimpleScenario(response.duplicatedItem.id);
   }
 }
 
@@ -99,9 +101,11 @@ function compositeTextButton(key, onClick) {
   return button;
 }
 
-function saveCompositeItem(composite, item) {
-  void appendCompositeItem(composite, item);
+async function saveCompositeItem(composite, item) {
+  const saved = await appendCompositeItem(composite, item);
+  if (item.kind !== "pause") closeManageMenu({ instant: true });
   render();
+  if (saved && item.kind !== "pause") revealNewSimpleScenario(item.id);
 }
 
 function buildCompositeActions(composite) {
@@ -109,7 +113,8 @@ function buildCompositeActions(composite) {
   actions.className = "composite-actions";
   const label = document.createElement("span");
   label.className = "composite-explanation composite-add-label";
-  label.textContent = t("addCompositeItem");
+  label.dataset.compositeCaption = "addCompositeItem";
+  label.textContent = t("addCompositeItem", { name: `\u2068${composite.name}\u2069` });
   const record = compositeTextButton("newSimpleScenario", () => {
     if (document.activeElement?.matches(".composite-details :is(input, select)")) {
       document.activeElement.blur();
@@ -203,6 +208,7 @@ function buildPauseCard(composite, item) {
       void persistSimpleScenario(item.id, { seconds: value });
     }
     seconds.value = String(item.seconds);
+    updateScenarioSummaries();
   });
   const clock = document.createElement("span");
   clock.className = "pause-icon";
@@ -333,15 +339,12 @@ function buildCompositeCard(composite) {
   details.className = "composite-details";
   const explanation = document.createElement("p");
   explanation.className = "composite-explanation";
+  explanation.dataset.summaryScenarioId = composite.id;
   const syncExplanation = () => {
-    if (!composite.items.length) {
-      explanation.textContent = t("compositeEmptyHint");
-      return;
+    explanation.textContent = scenarioSummary(composite, true);
+    for (const caption of card.querySelectorAll("[data-composite-caption]")) {
+      caption.textContent = t(caption.dataset.compositeCaption, { name: `\u2068${composite.name}\u2069` });
     }
-    const [before, after] = t("compositeItemsHint", { name: "\u0000" }).split("\u0000");
-    const scenarioName = document.createElement("bdi");
-    scenarioName.textContent = composite.name;
-    explanation.replaceChildren(before, scenarioName, after);
   };
   syncExplanation();
   const nameField = createManageMenuNameField(composite);
@@ -349,22 +352,41 @@ function buildCompositeCard(composite) {
   nameInput.addEventListener("input", () => {
     if (!nameInput.value.trim()) return;
     composite.name = nameInput.value;
-    name.textContent = composite.name;
     syncExplanation();
     void persistCompositeOperation({ type: "edit", compositeId: composite.id, fields: { name: composite.name } });
   });
+  nameInput.addEventListener("keydown", onManageMenuKeydown);
   nameInput.addEventListener("change", () => {
     nameInput.value = composite.name;
   });
+  name.replaceWith(nameField);
   const editRow = document.createElement("div");
   editRow.className = "composite-edit-row";
-  editRow.append(nameField, deleteCompositeEntryButton(() => {
+  const repeatField = createManageMenuRepeatField(composite);
+  repeatField.querySelector("input").dataset.action = "set-composite-repeats";
+  const buttons = document.createElement("div");
+  buttons.className = "composite-edit-buttons";
+  const duplicate = createManageMenuIconButton({
+    className: "icon-btn manage-menu-icon-btn", action: "duplicate-composite",
+    tooltip: t("duplicateScenario"), svgHtml: iconSet.copy,
+  });
+  duplicate.addEventListener("click", async () => {
+    const response = await persistCompositeOperation({ type: "duplicate", compositeId: composite.id, copyId: createClickId() });
+    if (response?.duplicatedComposite) {
+      closeManageMenu({ instant: true });
+      expandedComposites.delete(composite.id);
+      composites.splice(composites.indexOf(composite) + 1, 0, response.duplicatedComposite);
+      revealNewComposite(response.duplicatedComposite);
+    }
+  });
+  buttons.append(duplicate, deleteCompositeEntryButton(() => {
     if (findCompositeWithItem(state.manageMenuClickId) === composite) closeManageMenu({ instant: true });
     expandedComposites.delete(composite.id);
     composites.splice(composites.indexOf(composite), 1);
     void persistCompositeOperation({ type: "delete", compositeId: composite.id });
     render();
   }));
+  editRow.append(repeatField, buttons);
   const items = document.createElement("ul");
   items.className = "clicks-list composite-items";
   for (const item of composite.items) {
@@ -372,8 +394,15 @@ function buildCompositeCard(composite) {
   }
   const itemSection = document.createElement("div");
   itemSection.className = "composite-item-section";
-  itemSection.append(explanation, items);
-  details.append(editRow, itemSection, buildCompositeActions(composite));
+  const contains = document.createElement("p");
+  contains.className = "composite-explanation";
+  contains.dataset.compositeCaption = "compositeContains";
+  contains.textContent = t("compositeContains", { name: `\u2068${composite.name}\u2069` });
+  itemSection.append(contains, items);
+  const attributes = document.createElement("div");
+  attributes.className = "composite-attributes";
+  attributes.append(editRow, explanation);
+  details.append(attributes, itemSection, buildCompositeActions(composite));
   card.append(details);
   return entry;
 }
@@ -389,14 +418,10 @@ function renderComposites() {
 createCompositeBtn.addEventListener("click", () => {
   if (findCompositeWithItem(state.manageMenuClickId)) closeManageMenu({ instant: true });
   expandedComposites.clear();
-  const composite = { id: createClickId(), name: t("newCompositeName"), items: [] };
+  const composite = { id: createClickId(), name: t("newCompositeName"), repeats: 1, items: [] };
   composites.unshift(composite);
-  expandedComposites.add(composite.id);
   void persistCompositeOperation({ type: "create", compositeId: composite.id, entry: composite });
-  render();
-  const input = refs.compositeList.querySelector(`[data-composite-id="${CSS.escape(composite.id)}"] [data-action="manage-name"]`);
-  input?.focus();
-  input?.select();
+  revealNewComposite(composite);
 });
 
 document.addEventListener("click", (event) => {
@@ -418,3 +443,14 @@ document.addEventListener("click", (event) => {
   }
   if (changed) render();
 });
+
+function revealNewComposite(composite) {
+  expandedComposites.add(composite.id);
+  render();
+  const card = refs.compositeList.querySelector(`[data-composite-id="${CSS.escape(composite.id)}"]`);
+  const input = card?.querySelector(':scope > .click-row [data-action="manage-name"]');
+  input?.focus();
+  input?.select();
+  card?.scrollIntoView({ block: "nearest" });
+  playSaveAnimation(composite.id);
+}
