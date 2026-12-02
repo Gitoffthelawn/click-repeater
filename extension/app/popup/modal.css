@@ -46,6 +46,13 @@
   position: relative;
 }
 
+.viewport-tooltip,
+body:not(.viewport-tooltips-ready) .icon-btn[data-tooltip]:not(:disabled)::after,
+body:not(.viewport-tooltips-ready) .modal-close-btn[data-tooltip]::after,
+body:not(.viewport-tooltips-ready) .popup-menu-btn::after {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
 body:not(.viewport-tooltips-ready) .icon-btn[data-tooltip]:not(:disabled)::after {
   content: attr(data-tooltip);
   position: absolute;
@@ -413,10 +420,11 @@ body:not(.viewport-tooltips-ready) .modal-close-btn:focus-visible[data-tooltip]:
 }
 
 .manage-menu-delete--armed {
-  border-color: #c83232;
-  background: rgba(200, 50, 50, 0.12);
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #fff;
 }
 
 .manage-menu-delete--armed:hover {
-  background: rgba(200, 50, 50, 0.18);
+  background: #b91c1c;
 }

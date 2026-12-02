@@ -272,12 +272,13 @@ html.dark-theme .manage-menu-delete:hover {
 }
 
 html.dark-theme .manage-menu-delete--armed {
-  border-color: #f87171;
-  background: rgba(220, 76, 76, 0.22);
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #fff;
 }
 
 html.dark-theme .manage-menu-delete--armed:hover {
-  background: rgba(220, 76, 76, 0.3);
+  background: #b91c1c;
 }
 
 html.dark-theme .manage-menu-select {
