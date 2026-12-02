@@ -4,7 +4,7 @@ Regular SemVer logic. Review the [release requirements](RELEASE.md).
 
 ## RELEASES
 
-### Unreleased
+### 1.8.0
 - Improve tooltip visibility and add arrows pointing to their controls
 - Clarify composite summaries, list captions and the settings label in every language
 - Open and highlight newly created or copied scenarios, collapsing the source when duplicating
@@ -13,9 +13,6 @@ Regular SemVer logic. Review the [release requirements](RELEASE.md).
 - Duplicate composite scenarios with independent copies of all nested items and settings
 - Edit scenario names directly in expanded card headers
 - Show step totals, repeat counts and estimated durations in scenario cards in every interface language
-- Limit repeat input to 999 while editing
-
-### 1.7.2
 - Fixed recording a new step in a composite scenario while another step is expanded. Pending edits are saved before recording starts.
 - Existing scenario picker now includes simple scenarios from the current composite and removes fully duplicate choices.
 
