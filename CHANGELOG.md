@@ -5,6 +5,7 @@ Regular SemVer logic. Review the [release requirements](RELEASE.md).
 ## RELEASES
 
 ### Unreleased
+- Improve tooltip visibility and add arrows pointing to their controls
 - Clarify composite summaries, list captions and the settings label in every language
 - Open and highlight newly created or copied scenarios, collapsing the source when duplicating
 - Cap an extra digit in repeat fields at 999
