@@ -1,8 +1,11 @@
 (() => {
   const VIEWPORT_GAP = 8;
-  const OFFSET = 6;
+  const OFFSET = 8;
+  const ARROW_INSET = 8;
   let tooltip = null;
   let activeTrigger = null;
+  let content = null;
+  const resizeObserver = new ResizeObserver(positionTooltip);
 
   function getTooltip() {
     if (tooltip) return tooltip;
@@ -10,6 +13,10 @@
     tooltip.className = "viewport-tooltip";
     tooltip.setAttribute("role", "tooltip");
     tooltip.hidden = true;
+    content = document.createElement("div");
+    content.className = "viewport-tooltip-content";
+    tooltip.append(content);
+    resizeObserver.observe(tooltip);
     document.body.append(tooltip);
     return tooltip;
   }
@@ -17,6 +24,25 @@
   function tooltipText(trigger) {
     const { tooltip: label, tooltipDetail: detail } = trigger.dataset;
     return detail ? `${label}\n${detail}` : label;
+  }
+
+  function placeTooltip(left, top, side, triggerRect, tooltipRect) {
+    tooltip.style.top = `${top}px`;
+    tooltip.style.left = `${left}px`;
+    const horizontal = side === "top" || side === "bottom";
+    const target = horizontal
+      ? triggerRect.left + triggerRect.width / 2 - left
+      : triggerRect.top + triggerRect.height / 2 - top;
+    const size = horizontal ? tooltipRect.width : tooltipRect.height;
+    const offset = Math.max(ARROW_INSET, Math.min(target, size - ARROW_INSET));
+    tooltip.dataset.arrowSide = side;
+    tooltip.style.setProperty("--tooltip-arrow-offset", `${offset - 1}px`);
+    // Hide the arrow if viewport clamping makes the tooltip overlap its trigger.
+    const separated = side === "left" ? left >= triggerRect.right
+      : side === "right" ? left + tooltipRect.width <= triggerRect.left
+      : side === "top" ? top >= triggerRect.bottom
+      : top + tooltipRect.height <= triggerRect.top;
+    tooltip.classList.toggle("viewport-tooltip--no-arrow", !separated);
   }
 
   function positionTooltip() {
@@ -30,9 +56,12 @@
     const isRtl = document.documentElement.dir === "rtl";
 
     if (isMenuButton) {
-      const preferredLeft = isRtl
-        ? triggerRect.left - OFFSET - tooltipRect.width
-        : triggerRect.right + OFFSET;
+      const right = triggerRect.right + OFFSET;
+      const leftOfTrigger = triggerRect.left - OFFSET - tooltipRect.width;
+      const fitsRight = right + tooltipRect.width <= viewportWidth - VIEWPORT_GAP;
+      const fitsLeft = leftOfTrigger >= VIEWPORT_GAP;
+      const showRight = isRtl ? !fitsLeft && fitsRight : fitsRight || !fitsLeft;
+      const preferredLeft = showRight ? right : leftOfTrigger;
       const left = Math.max(
         VIEWPORT_GAP,
         Math.min(preferredLeft, viewportWidth - tooltipRect.width - VIEWPORT_GAP)
@@ -45,8 +74,7 @@
         )
       );
 
-      tooltip.style.top = `${top}px`;
-      tooltip.style.left = `${left}px`;
+      placeTooltip(left, top, showRight ? "left" : "right", triggerRect, tooltipRect);
       return;
     }
 
@@ -66,20 +94,23 @@
       )
     );
 
-    tooltip.style.top = `${top}px`;
-    tooltip.style.left = `${left}px`;
+    placeTooltip(left, top, canShowAbove ? "bottom" : "top", triggerRect, tooltipRect);
   }
 
   function show(trigger) {
     if (!trigger || trigger.matches(":disabled")) return;
     const label = trigger.dataset.tooltip;
     if (!label) return;
+    if (activeTrigger !== trigger) {
+      if (activeTrigger) resizeObserver.unobserve(activeTrigger);
+      resizeObserver.observe(trigger);
+    }
     activeTrigger = trigger;
     const element = getTooltip();
     element.style.visibility = "hidden";
     element.style.top = "0";
     element.style.left = "0";
-    element.textContent = tooltipText(trigger);
+    content.textContent = tooltipText(trigger);
     element.hidden = false;
     positionTooltip();
     element.style.visibility = "";
@@ -87,6 +118,7 @@
 
   function hide(trigger) {
     if (trigger && trigger !== activeTrigger) return;
+    if (activeTrigger) resizeObserver.unobserve(activeTrigger);
     activeTrigger = null;
     if (tooltip) tooltip.hidden = true;
   }
