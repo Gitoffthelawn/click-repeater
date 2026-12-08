@@ -1,6 +1,7 @@
 {
   "scripts": {
-    "test": "./tests/run-tests.sh"
+    "test": "./tests/run-tests.sh",
+    "test:unit": "node --test tests/unit/composite-scenarios.test.mjs tests/unit/tooltip-position.test.mjs"
   },
   "devDependencies": {
     "canvas": "^3.2.3",

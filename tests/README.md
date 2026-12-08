@@ -6,7 +6,9 @@ Run the complete suite from the project root:
 ./tests/run-tests.sh
 ```
 
-The wrapper first runs the isolated composite orchestration tests with Node.js, then uses the shared runner from the neighboring `browser-extension-ci-cd` repository. Set `BROWSER_EXTENSION_CI_CD` if that repository is checked out elsewhere. The runner starts a temporary Python localhost, executes `index.html` in headless Chrome or Chromium, prints JSON, and always stops the server and browser. Exit code `0` means passed, `1` means failed tests, and `2` means an infrastructure error.
+Run the isolated Node.js tests on their own with `npm run test:unit`. The build and release workflows require these tests to pass before running the browser suite and packaging the extension.
+
+The local wrapper runs the Node.js tests, then uses the shared browser runner from the neighboring `browser-extension-ci-cd` repository. Set `BROWSER_EXTENSION_CI_CD` if that repository is checked out elsewhere. The runner starts a temporary Python localhost, executes `index.html` in headless Chrome or Chromium, prints JSON, and always stops the server and browser. Exit code `0` means passed, `1` means failed tests, and `2` means an infrastructure error.
 
 - `unit/` contains isolated logic tests. `composite-scenarios.test.mjs` verifies full repeats, aggregate progress, resume tokens, legacy defaults and independent deep copies with isolated browser-service substitutes.
 - `integration/` contains tests that combine browser primitives or extension components.
